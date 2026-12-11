@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block body %}
+<section class="panel" style="padding:2rem"><h1>See performance before it becomes a problem.</h1>
+<p style="max-width:60ch">Track tasks, targets, attendance and feedback in one place. Each person sees what their role allows, and AI explains what is changing and what to do next.</p>
+<a class="btn" href="{{ url_for('login') }}">Log in</a> <a class="btn ghost" href="{{ url_for('register') }}">Create employee account</a></section>
+<div class="landing">
+<div class="panel"><h2>Employee</h2><p>Own score, missions, XP level, feedback, training and a personal AI coach.</p></div>
+<div class="panel"><h2>Manager</h2><p>Team comparison, targets, feedback, monthly metrics and early support flags for their own team.</p></div>
+<div class="panel"><h2>HR</h2><p>Organisation-wide trends, department comparison, training demand, reports and model controls.</p></div>
+<div class="panel"><h2>Admin</h2><p>Everything HR sees, plus assigning roles.</p></div></div>
+<div class="panel"><h2>Demo logins</h2><table><tr><th>Role</th><th>Email</th><th>Password</th></tr>
+<tr><td>Employee</td><td>isha@epas.com</td><td>pass123</td></tr><tr><td>Manager</td><td>maya@epas.com</td><td>manager123</td></tr>
+<tr><td>HR</td><td>hr@epas.com</td><td>hr123</td></tr><tr><td>Admin</td><td>admin@epas.com</td><td>admin123</td></tr></table></div>{% endblock %}

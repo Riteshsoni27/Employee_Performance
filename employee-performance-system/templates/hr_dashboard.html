@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "_macros.html" import insights, ask %}{% block title %}Organisation{% endblock %}{% block body %}
+<h1>Organisation overview</h1>
+<div class="grid"><div class="panel stat"><b>{{ total }}</b><span>Total employees</span></div><div class="panel stat"><b>{{ avg }}</b><span>Average score, {{ last }}</span></div>
+<div class="panel stat"><b>{{ at_risk }}</b><span>High-risk employees</span></div><div class="panel stat"><b>{{ need.values()|sum }}</b><span>Training recommendations</span></div></div>
+<div class="grid two"><div class="panel"><h2>Department performance</h2><div class="chart"><canvas id="dept"></canvas></div></div>
+<div class="panel"><h2>Performance and attendance trends</h2><div class="chart"><canvas id="trend"></canvas></div></div></div>
+<div class="grid two"><div class="panel"><h2>Training requirements</h2>{% for n,c in need|dictsort(by='value')|reverse %}<p><b>{{ n }}</b>: {{ c }} employee{{ 's' if c != 1 }}</p>{% else %}<p class="muted">No training needs flagged.</p>{% endfor %}</div>
+<div class="panel"><h2>Organisation AI insights</h2>{{ insights(ai_insights) }}</div></div>
+<div class="panel"><h2>Quarterly report</h2><p><a class="btn ghost" href="{{ url_for('report', period='monthly') }}">Download monthly CSV</a> <a class="btn ghost" href="{{ url_for('report', period='quarterly') }}">Download quarterly CSV</a></p>
+<table><tr><th>Quarter</th><th>Department</th><th>Avg score</th><th>Avg attendance</th></tr>{% for r in qt %}<tr><td>{{ r.quarter }}</td><td>{{ r.department }}</td><td>{{ r.score }}</td><td>{{ r.attendance_pct }}%</td></tr>{% endfor %}</table></div>
+<div class="panel"><h2>Employees needing attention</h2><table><tr><th>Name</th><th>Department</th><th>Score</th><th>Forecast</th><th>Risk</th><th></th></tr>
+{% for o in ov|rejectattr('risk','eq','low')|sort(attribute='score') %}<tr><td>{{ o.name }}</td><td>{{ o.dept }}</td><td>{{ '%.0f'|format(o.score) }}</td><td>{{ '%.0f'|format(o.pred) }}</td><td><span class="chip risk-{{ o.risk }}">{{ o.risk }}</span></td><td><a href="{{ url_for('employee_view', uid=o.id) }}">Open</a></td></tr>{% endfor %}</table></div>
+{{ ask() }}
+<div class="panel"><h2>Prediction model</h2>{% if model %}<p>Random forest trained on {{ model.rows }} monthly records{% if model.r2 is not none %}, cross-validated R² {{ '%.2f'|format(model.r2) }}{% endif %}.
+Most influential signals: {% for k,v in model.importance|dictsort(by='value')|reverse %}{% if loop.index <= 3 %}{{ k.replace('_',' ') }} ({{ '%.0f'|format(v*100) }}%){{ ', ' if loop.index < 3 }}{% endif %}{% endfor %}.</p>{% endif %}
+<p class="muted">Forecasts support decisions. They should never be the only basis for HR action.</p>
+<form method="post" action="{{ url_for('retrain') }}"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="ghost">Retrain on latest data</button></form></div>
+{% if users %}<div class="panel"><h2>Roles and authority (admin)</h2><table><tr><th>Name</th><th>Email</th><th>Role</th><th></th></tr>{% for u in users if u.id != user.id %}
+<tr><form method="post" action="{{ url_for('set_role') }}"><input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="user_id" value="{{ u.id }}"><td>{{ u.name }}</td><td>{{ u.email }}</td>
+<td><select name="role" aria-label="Role for {{ u.name }}">{% for r in roles %}<option {{ 'selected' if r == u.role }}>{{ r }}</option>{% endfor %}</select></td><td><button class="small">Save role</button></td></form></tr>{% endfor %}</table></div>{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+const D={{ dept|tojson }}, T={{ trend|tojson }};
+draw('dept','bar',Object.keys(D),[{label:'Average score',data:Object.values(D),backgroundColor:COL.teal}],{scales:{y:{min:0,max:100}}});
+draw('trend','line',T.month,[{label:'Score',data:T.score,borderColor:COL.teal,backgroundColor:COL.teal,tension:.3},{label:'Attendance %',data:T.attendance_pct,borderColor:COL.amber,backgroundColor:COL.amber,tension:.3}]);
+</script>{% endblock %}

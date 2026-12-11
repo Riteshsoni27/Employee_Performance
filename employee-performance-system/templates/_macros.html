@@ -1,0 +1,5 @@
+{% macro insights(items) %}{% for i in items %}<article class="insight {{ i.tone }}"><h4>{{ i.title }}</h4><p>{{ i.detail }}</p>
+<p><b>Suggested action:</b> {{ i.action }}</p><details><summary>How the AI reached this</summary><ol>{% for s in i.steps %}<li>{{ s }}</li>{% endfor %}</ol></details></article>{% endfor %}{% endmacro %}
+{% macro ask() %}<div class="panel"><h2>Ask the analyst</h2><p class="muted">Answers cover only the people you are allowed to see. Try: who needs support, top performers, workload, training.</p>
+<form id="ask-form" style="display:flex;gap:.5rem"><input id="ask-q" aria-label="Question" placeholder="Who needs support this month?" required><button>Ask</button></form><div id="ask-reply" class="reply" role="status"></div></div>{% endmacro %}
+{% macro level(l) %}<div class="ladder" role="img" aria-label="Level {{ l.level }} {{ l.name }}, {{ l.pct }} percent to next level">{% for s in l.ladder %}<div class="{{ 'now' if loop.index == l.level }}"><div class="bar"><i style="width:{{ s.fill }}%"></i></div><small>{{ s.name }}</small></div>{% endfor %}</div>{% endmacro %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "_macros.html" import insights, level %}{% block title %}{{ emp.name }}{% endblock %}{% block body %}
+{% if not a %}<div class="panel"><h1>{{ emp.name }}</h1><p>No performance data yet. Your manager logs monthly metrics, and your dashboard fills in after the first entry.</p></div>
+{% else %}
+<section class="hero"><div class="panel"><h1>{{ emp.name }}</h1><p class="muted">{{ emp.department }} department{% if not is_self %}, viewing as {{ user.role }}{% endif %}</p>
+<h2>Level {{ a.level.level }}: {{ a.level.name }}</h2>{{ level(a.level) }}
+<p class="muted">{{ "{:,}".format(a.level.xp) }} XP{% if a.level.next %}, {{ "{:,}".format(a.level.next - a.level.xp) }} to {{ a.level.next_name }}{% else %}, top level reached{% endif %}</p></div>
+<div class="panel"><span class="muted">Performance score</span><div class="bigscore">{{ '%.0f'|format(a.score) }}</div>
+<p>{{ '%+.1f'|format(a.delta) }} vs last month. Forecast {{ '%.0f'|format(a.pred) }}. <span class="chip risk-{{ a.risk }}">{{ a.risk }} risk</span></p></div></section>
+<div class="grid"><div class="panel stat"><b>{{ a.tasks_done }}/{{ a.tasks_assigned }}</b><span>Tasks completed this month</span></div>
+<div class="panel stat"><b>{{ '%.0f'|format(a.attendance) }}%</b><span>Attendance</span></div>
+<div class="panel stat"><b>{{ '%.0f'|format(a.target) }}%</b><span>Target achievement</span></div>
+<div class="panel stat"><b>{{ '%.0f'|format(a.workload) }}h</b><span>Weekly hours</span></div></div>
+<div class="grid two"><div class="panel"><h2>Monthly performance</h2><div class="chart"><canvas id="hist"></canvas></div></div>
+<div class="panel"><h2>What makes up your score</h2><p class="muted">Points earned per variable, out of its weight.</p><div class="chart"><canvas id="contrib"></canvas></div></div></div>
+<div class="grid two"><div class="panel"><h2>Missions</h2>{% for t in targets %}<div class="mission"><b>{{ t.title }}</b> <span class="chip">{{ t.xp }} XP</span> {% if t.status == 'done' %}<span class="chip risk-low">complete</span>{% endif %}
+<div class="muted">{{ t.goal }}{% if t.due %}. Due {{ t.due }}{% endif %}</div><div class="prog" role="progressbar" aria-valuenow="{{ t.progress }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ t.progress }}%"></i></div>
+{% if is_self and t.status != 'done' %}<form method="post" action="{{ url_for('target_progress', tid=t.id) }}"><input type="hidden" name="csrf" value="{{ csrf() }}"><input type="number" name="progress" min="0" max="100" value="{{ t.progress }}" aria-label="Progress percent"><button class="small">Update progress</button></form>{% endif %}</div>
+{% else %}<p class="muted">No missions yet. Your manager can assign one.</p>{% endfor %}</div>
+<div class="panel"><h2>Manager feedback</h2>{% for f in fb %}<div class="mission"><b>{{ '%.1f'|format(f.rating) }}/5</b> from {{ f.mname }} <span class="muted">{{ f.created }}</span><p>{{ f.comment }}</p></div>{% else %}<p class="muted">No feedback yet.</p>{% endfor %}</div></div>
+<div class="grid two"><div class="panel"><h2>Recommended training</h2>{% for t in a.training %}<p><b>{{ t.name }}</b><br><span class="muted">{{ t.why }}</span></p>{% else %}<p class="muted">No training needed right now.</p>{% endfor %}</div>
+<div class="panel"><h2>AI insights</h2>{{ insights(a.insights) }}</div></div>
+{% endif %}{% endblock %}
+{% block scripts %}{% if a %}<script>
+const H={{ a.hist|tojson }}, C={{ a.contrib|tojson }}, W={{ a.weights|tojson }}, L={{ a.labels|tojson }};
+draw('hist','line',H.months,[{label:'Score',data:H.score,borderColor:COL.teal,backgroundColor:COL.teal,tension:.3},
+ {label:'Weekly hours',data:H.workload,borderColor:COL.amber,backgroundColor:COL.amber,borderDash:[5,4],tension:.3}]);
+const k=Object.keys(C);
+draw('contrib','bar',k.map(x=>L[x]),[{label:'Points earned',data:k.map(x=>C[x]),backgroundColor:COL.teal},{label:'Max points',data:k.map(x=>W[x]),backgroundColor:'#D3DCDF'}],{indexAxis:'y'});
+</script>{% endif %}{% endblock %}

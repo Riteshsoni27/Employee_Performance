@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% from "_macros.html" import insights, ask %}{% block title %}Team{% endblock %}{% block body %}
+<h1>Your team</h1>
+<div class="grid"><div class="panel stat"><b>{{ ov|length }}</b><span>Team members</span></div>
+<div class="panel stat"><b>{{ '%.0f'|format((ov|sum(attribute='score')/ov|length) if ov else 0) }}</b><span>Average score</span></div>
+<div class="panel stat"><b>{{ ov|selectattr('risk','ne','low')|list|length }}</b><span>Need support</span></div>
+<div class="panel stat"><b>{{ missions.get('done',0) }}/{{ missions.get('done',0) + missions.get('active',0) }}</b><span>Missions complete</span></div></div>
+<div class="grid two"><div class="panel"><h2>Team comparison</h2><div class="chart"><canvas id="cmp"></canvas></div></div>
+<div class="panel"><h2>Team AI insights</h2>{{ insights(ai_insights) }}</div></div>
+<div class="panel"><h2>Members</h2><div style="overflow-x:auto"><table><tr><th>Name</th><th>Level</th><th>Score</th><th>Trend</th><th>Forecast</th><th>Risk</th><th>Main signal</th><th></th></tr>
+{% for o in ov|sort(attribute='score') %}<tr><td>{{ o.name }}</td><td>{{ o.level.level }} {{ o.level.name }}</td><td>{{ '%.0f'|format(o.score) }}</td>
+<td>{{ '▲' if o.trend > 0.3 else ('▼' if o.trend < -0.3 else '●') }} {{ '%+.1f'|format(o.trend) }}</td><td>{{ '%.0f'|format(o.pred) }}</td>
+<td><span class="chip risk-{{ o.risk }}">{{ o.risk }}</span></td><td>{{ o.top }}</td><td><a href="{{ url_for('employee_view', uid=o.id) }}">Open</a></td></tr>
+{% else %}<tr><td colspan="8" class="muted">No employees yet. Add your first one below.</td></tr>{% endfor %}</table></div></div>
+{{ ask() }}
+<div class="grid two">
+<details class="panel"><summary><b>Add employee</b></summary><form method="post" action="{{ url_for('add_employee') }}" class="stack"><input type="hidden" name="csrf" value="{{ csrf() }}">
+<label>Name<input name="name" required></label><label>Email<input type="email" name="email" required></label><label>Temporary password<input name="password" minlength="6" required></label><button>Add employee</button></form></details>
+<details class="panel"><summary><b>Assign mission</b></summary><form method="post" action="{{ url_for('assign_target') }}" class="stack"><input type="hidden" name="csrf" value="{{ csrf() }}">
+<label>Employee<select name="user_id">{% for t in team %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
+<label>Title<input name="title" required></label><label>Goal<input name="goal"></label><label>XP reward<input type="number" name="xp" value="100" min="10" max="1000"></label><label>Due date<input type="date" name="due"></label><button>Assign mission</button></form></details>
+<details class="panel"><summary><b>Give feedback</b></summary><form method="post" action="{{ url_for('give_feedback') }}" class="stack"><input type="hidden" name="csrf" value="{{ csrf() }}">
+<label>Employee<select name="user_id">{% for t in team %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
+<label>Rating (1 to 5)<input type="number" name="rating" min="1" max="5" step="0.1" required></label><label>Comment<textarea name="comment" rows="3" required></textarea></label><button>Send feedback</button></form></details>
+<details class="panel"><summary><b>Log monthly metrics</b></summary><form method="post" action="{{ url_for('log_metrics') }}" class="stack"><input type="hidden" name="csrf" value="{{ csrf() }}">
+<label>Employee<select name="user_id">{% for t in team %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label><label>Month<input type="month" name="month" value="{{ month }}" required></label>
+<label>Tasks assigned<input type="number" name="tasks_assigned" min="1" required></label><label>Tasks completed<input type="number" name="tasks_completed" min="0" required></label>
+<label>Attendance %<input type="number" name="attendance_pct" min="0" max="100" step="0.1" required></label><label>Target achieved %<input type="number" name="target_pct" min="0" max="100" step="0.1" required></label>
+<label>Feedback rating (1 to 5)<input type="number" name="feedback_rating" min="1" max="5" step="0.1" required></label><label>Weekly hours<input type="number" name="workload_hours" min="0" step="0.5" required></label><button>Save metrics</button></form></details></div>
+{% endblock %}
+{% block scripts %}<script>
+const O={{ ov|tojson }}, col=r=>r=='high'?COL.coral:(r=='medium'?COL.amber:COL.teal);
+draw('cmp','bar',O.map(o=>o.name),[{label:'Score',data:O.map(o=>o.score),backgroundColor:O.map(o=>col(o.risk))},{label:'Forecast',data:O.map(o=>o.pred),backgroundColor:'#D3DCDF'}],{scales:{y:{min:0,max:100}}});
+</script>{% endblock %}

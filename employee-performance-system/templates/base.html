@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf" content="{{ csrf() }}"><title>{% block title %}Performance Hub{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script></head><body>
+<header class="top"><a class="brand" href="{{ url_for('index') }}">Performance Hub</a>
+<nav>{% if user %}<span class="who">{{ user.name }} <span class="chip" style="color:#13232B">{{ user.role }}</span></span>
+<a href="{{ url_for('dashboard') }}">Dashboard</a><a href="{{ url_for('logout') }}">Log out</a>
+{% else %}<a href="{{ url_for('login') }}">Log in</a><a href="{{ url_for('register') }}">Create account</a>{% endif %}</nav></header>
+<main>{% for c,m in get_flashed_messages(with_categories=true) %}<div class="flash {{c}}" role="status">{{m}}</div>{% endfor %}
+{% block body %}{% endblock %}</main>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>{% block scripts %}{% endblock %}</body></html>
